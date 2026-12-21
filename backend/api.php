@@ -39,7 +39,7 @@ try {
   $pdo=db(); $pdo->beginTransaction();
   try {
    $subtotal=0; $cost=0; $prepared=[];
-   foreach($items as $it){$qty=money($it['quantity']??0); if($qty<=0) throw new InvalidArgumentException('تعداد باید بیشتر از صفر باشد.'); $q=$pdo->prepare('SELECT id,stock,purchase_price,sale_price FROM products WHERE id=? FOR UPDATE'); $q->execute([(int)($it['product_id']??0)]); $p=$q->fetch(); if(!$p || (float)$p['stock']<$qty) throw new InvalidArgumentException('جنس موجودی کافی ندارد.'); $price=money($it['unit_price']??$p['sale_price']); $line=$qty*$price; $subtotal+=$line; $cost+=$qty*(float)$p['purchase_price']; $prepared[]=[$p,$qty,$price,$line]; }
+   foreach($items as $it){$qty=quantityValue($it['quantity']??0); if($qty<=0) throw new InvalidArgumentException('تعداد باید بیشتر از صفر باشد.'); $q=$pdo->prepare('SELECT id,stock,purchase_price,sale_price FROM products WHERE id=? FOR UPDATE'); $q->execute([(int)($it['product_id']??0)]); $p=$q->fetch(); if(!$p || (float)$p['stock']<$qty) throw new InvalidArgumentException('جنس موجودی کافی ندارد.'); $price=money($it['unit_price']??$p['sale_price']); $line=$qty*$price; $subtotal+=$line; $cost+=$qty*(float)$p['purchase_price']; $prepared[]=[$p,$qty,$price,$line]; }
    $customer=(int)($v['customer_id']??0); $q=$pdo->prepare('SELECT id,is_walk_in FROM customers WHERE id=?'); $q->execute([$customer]); $cust=$q->fetch(); if(!$cust) throw new InvalidArgumentException('مشتری انتخاب‌شده معتبر نیست.');
    $payment=($v['payment_type']??'cash')==='credit'?'credit':'cash'; if((int)$cust['is_walk_in']===1 && $payment==='credit') throw new InvalidArgumentException('مشتری متفرقه فقط نقدی است.');
    $date=$v['sale_date']??date('Y-m-d'); $invoice='BM-'.date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
