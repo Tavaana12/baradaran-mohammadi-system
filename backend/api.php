@@ -80,7 +80,7 @@ try {
   $from=$_GET['from']??date('Y-m-01');$to=$_GET['to']??date('Y-m-d');
   if(!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$from)||!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$to)||$from>$to)throw new InvalidArgumentException('بازه تاریخ معتبر نیست.');
   $q=db()->prepare('SELECT COUNT(*) invoices,COALESCE(SUM(subtotal),0) sales,COALESCE(SUM(cost_total),0) cost,COALESCE(SUM(subtotal-cost_total),0) profit FROM sales WHERE sale_date BETWEEN ? AND ?');$q->execute([$from,$to]);$sales=$q->fetch();
-  $q=db()->prepare("SELECT COALESCE(SUM(amount),0) expenses FROM cash_transactions WHERE type='expense' AND transaction_date BETWEEN ? AND ?");$q->execute([$from,$to]);$expenses=$q->fetch();
+  $q=db()->prepare("SELECT COALESCE(SUM(amount),0) expenses FROM cash_transactions WHERE type='expense' AND category NOT IN ('خرید نقدی','پرداخت به فروشنده') AND transaction_date BETWEEN ? AND ?");$q->execute([$from,$to]);$expenses=$q->fetch();
   $q=db()->prepare("SELECT COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE -amount END),0) net_cash FROM cash_transactions WHERE transaction_date BETWEEN ? AND ?");$q->execute([$from,$to]);$cash=$q->fetch();
   respond(['success'=>true,'data'=>['from'=>$from,'to'=>$to,'invoices'=>(int)$sales['invoices'],'sales'=>(float)$sales['sales'],'cost'=>(float)$sales['cost'],'gross_profit'=>(float)$sales['profit'],'expenses'=>(float)$expenses['expenses'],'net_profit'=>(float)$sales['profit']-(float)$expenses['expenses'],'net_cash'=>(float)$cash['net_cash']]]);
  }
