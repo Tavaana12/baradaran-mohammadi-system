@@ -75,6 +75,7 @@ try {
  }
  if ($path==='supplier-balances' && $method==='GET') respond(['success'=>true,'data'=>db()->query('SELECT supplier_name,SUM(credit-debit) balance FROM supplier_ledger GROUP BY supplier_name ORDER BY supplier_name')->fetchAll()]);
 
+ if ($path==='cashbook' && $method==='GET') respond(['success'=>true,'data'=>db()->query('SELECT * FROM cash_transactions ORDER BY transaction_date DESC,id DESC LIMIT 500')->fetchAll()]);
  if ($path==='stock-movements' && $method==='GET') respond(['success'=>true,'data'=>db()->query('SELECT m.*,p.code product_code,p.name product_name,p.unit FROM stock_movements m JOIN products p ON p.id=m.product_id ORDER BY m.id DESC LIMIT 200')->fetchAll()]);
  if ($path==='reports' && $method==='GET') {
   $from=$_GET['from']??date('Y-m-01');$to=$_GET['to']??date('Y-m-d');
