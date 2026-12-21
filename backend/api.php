@@ -71,6 +71,14 @@ try {
  }
  if ($path==='supplier-balances' && $method==='GET') respond(['success'=>true,'data'=>db()->query('SELECT supplier_name,SUM(credit-debit) balance FROM supplier_ledger GROUP BY supplier_name ORDER BY supplier_name')->fetchAll()]);
 
+ if ($path==='reports' && $method==='GET') {
+  $from=$_GET['from']??date('Y-m-01');$to=$_GET['to']??date('Y-m-d');
+  if(!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$from)||!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$to)||$from>$to)throw new InvalidArgumentException('بازه تاریخ معتبر نیست.');
+  $q=db()->prepare('SELECT COUNT(*) invoices,COALESCE(SUM(subtotal),0) sales,COALESCE(SUM(cost_total),0) cost,COALESCE(SUM(subtotal-cost_total),0) profit FROM sales WHERE sale_date BETWEEN ? AND ?');$q->execute([$from,$to]);$sales=$q->fetch();
+  $q=db()->prepare("SELECT COALESCE(SUM(amount),0) expenses FROM cash_transactions WHERE type='expense' AND transaction_date BETWEEN ? AND ?");$q->execute([$from,$to]);$expenses=$q->fetch();
+  $q=db()->prepare("SELECT COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE -amount END),0) net_cash FROM cash_transactions WHERE transaction_date BETWEEN ? AND ?");$q->execute([$from,$to]);$cash=$q->fetch();
+  respond(['success'=>true,'data'=>['from'=>$from,'to'=>$to,'invoices'=>(int)$sales['invoices'],'sales'=>(float)$sales['sales'],'cost'=>(float)$sales['cost'],'gross_profit'=>(float)$sales['profit'],'expenses'=>(float)$expenses['expenses'],'net_cash'=>(float)$cash['net_cash']]]);
+ }
  if ($path==='expenses' && $method==='POST') { $v=input(); $q=db()->prepare("INSERT INTO cash_transactions(type,category,amount,transaction_date,description) VALUES('expense',?,?,?,?)"); $q->execute([trim($v['category']??'مصارف عمومی'),money($v['amount']??0),$v['date']??date('Y-m-d'),$v['description']??null]); respond(['success'=>true],201); }
  if ($path==='expenses' && $method==='GET') respond(['success'=>true,'data'=>db()->query("SELECT * FROM cash_transactions WHERE type='expense' ORDER BY id DESC LIMIT 100")->fetchAll()]);
  respond(['success'=>false,'message'=>'مسیر مورد نظر پیدا نشد.'],404);
