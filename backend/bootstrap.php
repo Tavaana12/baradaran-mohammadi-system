@@ -2,6 +2,7 @@
 declare(strict_types=1);
 $config = require __DIR__ . '/config.php';
 session_name($config['session_name'] ?? 'BM_SESSION');
+session_set_cookie_params(['httponly'=>true,'samesite'=>'Lax','secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
