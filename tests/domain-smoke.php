@@ -1,10 +1,13 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../backend/bootstrap.php';
+require __DIR__.'/../backend/domain.php';
 $checks=0;
 function check(bool $ok,string $name):void{global $checks;$checks++;if(!$ok){fwrite(STDERR,"FAIL: $name\n");exit(1);}echo "PASS: $name\n";}
 check(money('12.50')===12.5,'accepts valid AFN decimal');
 try{money('-1');check(false,'rejects negative amount');}catch(InvalidArgumentException){check(true,'rejects negative amount');}
 try{money('abc');check(false,'rejects non-numeric amount');}catch(InvalidArgumentException){check(true,'rejects non-numeric amount');}
-check(json_decode(json_encode(['success'=>true,'message'=>'ثبت شد'],JSON_UNESCAPED_UNICODE),true)['message']==='ثبت شد','preserves Persian JSON text');
+try{money(INF);check(false,'rejects infinite amount');}catch(InvalidArgumentException){check(true,'rejects infinite amount');}
+$t=calculateSaleTotals([['quantity'=>2,'unit_price'=>15,'unit_cost'=>10]]);
+check($t===['subtotal'=>30.0,'cost'=>20.0,'profit'=>10.0],'calculates sale subtotal, cost and gross profit');
+try{calculateSaleTotals([]);check(false,'rejects empty sale');}catch(InvalidArgumentException){check(true,'rejects empty sale');}
 echo "Completed $checks checks.\n";
