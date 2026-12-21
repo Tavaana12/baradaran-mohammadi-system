@@ -11,6 +11,7 @@ try {
  $schema=file_get_contents(dirname(__DIR__).'/database/schema.sql');
  $schema=preg_replace('/^CREATE DATABASE.*?;|^USE .*?;/mi','',$schema);
  foreach(array_filter(array_map('trim',explode(';',$schema))) as $sql) $pdo->exec($sql);
+ $pdo->exec("INSERT IGNORE INTO customers(code,name,is_walk_in) VALUES('WALKIN','متفرقه',1)");
  $stmt=$pdo->prepare('INSERT INTO users(username,password_hash,full_name) VALUES(?,?,?)');
  $stmt->execute([trim($_POST['username']),password_hash($_POST['password'],PASSWORD_DEFAULT),trim($_POST['full_name'])]);
  echo 'مدیر ساخته شد. فوراً فایل install.php را حذف یا تغییرنام دهید و سپس وارد سیستم شوید.';
