@@ -42,6 +42,31 @@ try {
    $pdo->commit(); respond(['success'=>true,'invoice_no'=>$invoice,'total'=>$subtotal,'profit'=>$subtotal-$cost],201);
   } catch(Throwable $e){$pdo->rollBack(); throw $e;}
  }
+
+ if ($path==='purchases' && $method==='GET') respond(['success'=>true,'data'=>db()->query('SELECT * FROM purchases ORDER BY id DESC LIMIT 100')->fetchAll()]);
+ if ($path==='purchases' && $method==='POST') {
+  $v=input(); $items=$v['items']??[]; $supplier=trim((string)($v['supplier_name']??'')); if($supplier===''||!$items) throw new InvalidArgumentException('نام فروشنده و حداقل یک جنس ضروری است.');
+  $pdo=db(); $pdo->beginTransaction();
+  try {
+   $total=0; $prepared=[];
+   foreach($items as $it){$qty=money($it['quantity']??0);$unit=money($it['unit_cost']??0);if($qty<=0)throw new InvalidArgumentException('تعداد خرید باید بیشتر از صفر باشد.');$q=$pdo->prepare('SELECT id,stock,purchase_price FROM products WHERE id=? FOR UPDATE');$q->execute([(int)($it['product_id']??0)]);$p=$q->fetch();if(!$p)throw new InvalidArgumentException('جنس انتخاب‌شده پیدا نشد.');$line=$qty*$unit;$total+=$line;$prepared[]=[$p,$qty,$unit,$line];}
+   $date=$v['purchase_date']??date('Y-m-d');$payment=($v['payment_type']??'cash')==='credit'?'credit':'cash';
+   $q=$pdo->prepare('INSERT INTO purchases(supplier_name,purchase_date,payment_type,total,note) VALUES(?,?,?,?,?)');$q->execute([$supplier,$date,$payment,$total,$v['note']??null]);$purchaseId=(int)$pdo->lastInsertId();
+   foreach($prepared as [$p,$qty,$unit,$line]){$q=$pdo->prepare('INSERT INTO purchase_items(purchase_id,product_id,quantity,unit_cost,line_total) VALUES(?,?,?,?,?)');$q->execute([$purchaseId,$p['id'],$qty,$unit,$line]);$newStock=(float)$p['stock']+$qty;$avg=$newStock>0?(((float)$p['stock']*(float)$p['purchase_price'])+($qty*$unit))/$newStock:$unit;$q=$pdo->prepare('UPDATE products SET stock=?,purchase_price=? WHERE id=?');$q->execute([$newStock,$avg,$p['id']]);}
+   if($payment==='cash'){$q=$pdo->prepare("INSERT INTO cash_transactions(type,category,amount,transaction_date,description) VALUES('expense','خرید نقدی',?,?,?)");$q->execute([$total,$date,'خرید از '.$supplier]);}
+   else{$q=$pdo->prepare('INSERT INTO supplier_ledger(supplier_name,entry_date,description,credit) VALUES(?,?,?,?)');$q->execute([$supplier,$date,'خرید قرضه شماره '.$purchaseId,$total]);}
+   $pdo->commit();respond(['success'=>true,'purchase_id'=>$purchaseId,'total'=>$total],201);
+  }catch(Throwable $e){$pdo->rollBack();throw $e;}
+ }
+ if ($path==='customer-payments' && $method==='POST') {
+  $v=input();$customer=(int)($v['customer_id']??0);$amount=money($v['amount']??0);if($amount<=0)throw new InvalidArgumentException('مبلغ باید بیشتر از صفر باشد.');$date=$v['date']??date('Y-m-d');
+  $pdo=db();$pdo->beginTransaction();try{$q=$pdo->prepare('SELECT id,is_walk_in FROM customers WHERE id=? FOR UPDATE');$q->execute([$customer]);$c=$q->fetch();if(!$c||$c['is_walk_in'])throw new InvalidArgumentException('این مشتری برای دریافت قرضه معتبر نیست.');$q=$pdo->prepare("INSERT INTO customer_ledger(customer_id,entry_date,description,credit,reference_type) VALUES(?,?,? ,?,'receipt')");$q->execute([$customer,$date,$v['description']??'دریافت از مشتری',$amount]);$q=$pdo->prepare("INSERT INTO cash_transactions(type,category,amount,transaction_date,description,related_customer_id) VALUES('income','دریافت از مشتری',?,?,?,?)");$q->execute([$amount,$date,$v['description']??'دریافت از مشتری',$customer]);$pdo->commit();respond(['success'=>true],201);}catch(Throwable $e){$pdo->rollBack();throw $e;}
+ }
+ if ($path==='supplier-payments' && $method==='POST') {
+  $v=input();$supplier=trim((string)($v['supplier_name']??''));$amount=money($v['amount']??0);if($supplier===''||$amount<=0)throw new InvalidArgumentException('نام فروشنده و مبلغ معتبر ضروری است.');$date=$v['date']??date('Y-m-d');$pdo=db();$pdo->beginTransaction();try{$q=$pdo->prepare("INSERT INTO supplier_ledger(supplier_name,entry_date,description,debit) VALUES(?,?,?,?)");$q->execute([$supplier,$date,$v['description']??'پرداخت به فروشنده',$amount]);$q=$pdo->prepare("INSERT INTO cash_transactions(type,category,amount,transaction_date,description) VALUES('expense','پرداخت به فروشنده',?,?,?)");$q->execute([$amount,$date,'پرداخت به '.$supplier]);$pdo->commit();respond(['success'=>true],201);}catch(Throwable $e){$pdo->rollBack();throw $e;}
+ }
+ if ($path==='supplier-balances' && $method==='GET') respond(['success'=>true,'data'=>db()->query('SELECT supplier_name,SUM(credit-debit) balance FROM supplier_ledger GROUP BY supplier_name ORDER BY supplier_name')->fetchAll()]);
+
  if ($path==='expenses' && $method==='POST') { $v=input(); $q=db()->prepare("INSERT INTO cash_transactions(type,category,amount,transaction_date,description) VALUES('expense',?,?,?,?)"); $q->execute([trim($v['category']??'مصارف عمومی'),money($v['amount']??0),$v['date']??date('Y-m-d'),$v['description']??null]); respond(['success'=>true],201); }
  if ($path==='expenses' && $method==='GET') respond(['success'=>true,'data'=>db()->query("SELECT * FROM cash_transactions WHERE type='expense' ORDER BY id DESC LIMIT 100")->fetchAll()]);
  respond(['success'=>false,'message'=>'مسیر مورد نظر پیدا نشد.'],404);
