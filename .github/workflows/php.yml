@@ -1,0 +1,18 @@
+name: PHP checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: Syntax checks
+        run: find backend tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Domain tests
+        run: php tests/domain-smoke.php
