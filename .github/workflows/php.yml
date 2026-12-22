@@ -12,9 +12,12 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-      - name: Syntax checks
+      - name: PHP syntax checks
         run: find backend tests -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: JavaScript syntax check
-        run: node --check public/app.js\n      - name: Offline JavaScript syntax checks\n        run: node --check public/local-core.js && node --check public/local-api.js
+      - name: JavaScript syntax checks
+        run: |
+          node --check public/app.js
+          node --check public/local-core.js
+          node --check public/local-api.js
       - name: Domain tests
         run: php tests/domain-smoke.php
