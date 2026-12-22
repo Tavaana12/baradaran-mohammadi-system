@@ -5,7 +5,7 @@
   let activeUser = null;
   const money = v => { const n = Number(v); if (!Number.isFinite(n) || n < 0) throw new Error('مبلغ معتبر نیست.'); return Math.round(n * 100) / 100; };
   const qty = v => { const n = Number(v); if (!Number.isFinite(n) || n <= 0) throw new Error('تعداد باید بیشتر از صفر باشد.'); return Math.round(n * 1000) / 1000; };
-  const today = () => new Date().toISOString().slice(0,10);
+  const today = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
   const sum = (rows, fn) => rows.reduce((n, row) => n + Number(fn(row) || 0), 0);
   const ok = data => ({ success:true, data });
   const fail = message => { throw new Error(message); };
@@ -76,7 +76,7 @@
       const customer=t.customers.find(x=>Number(x.id)===Number(input.customer_id));if(!customer)fail('مشتری انتخاب‌شده معتبر نیست.');
       const payment=input.payment_type==='credit'?'credit':'cash';if(Number(customer.is_walk_in)&&payment==='credit')fail('مشتری متفرقه فقط نقدی است.');
       const prepared=input.items.map(it=>{const p=t.products.find(x=>Number(x.id)===Number(it.product_id)),q=qty(it.quantity);if(!p||Number(p.stock)<q)fail('جنس موجودی کافی ندارد.');const price=money(it.unit_price??p.sale_price);return {p,q,price,line:q*price};});
-      const subtotal=sum(prepared,x=>x.line),cost=sum(prepared,x=>x.q*x.p.purchase_price),id=Math.max(0,...t.sales.map(x=>Number(x.id)))+1,invoice='BM-'+today().replaceAll('-','').slice(2)+'-'+Math.random().toString(16).slice(2,8).toUpperCase(),date=input.sale_date||today();
+      const subtotal=sum(prepared,x=>x.line),cost=sum(prepared,x=>x.q*x.p.purchase_price),id=Math.max(0,...t.sales.map(x=>Number(x.id)))+1,invoice='BM-'+today().replaceAll('-','').slice(2)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(3)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase(),date=input.sale_date||today();
       t.sales.push({id,invoice_no:invoice,customer_id:customer.id,sale_date:date,payment_type:payment,subtotal,cost_total:cost,note:input.note||null});
       for(const x of prepared){x.p.stock=Number(x.p.stock)-x.q;t.sale_items.push({id:Math.max(0,...t.sale_items.map(z=>Number(z.id)))+1,sale_id:id,product_id:x.p.id,quantity:x.q,unit_price:x.price,unit_cost:x.p.purchase_price,line_total:x.line});t.stock_movements.push({id:Math.max(0,...t.stock_movements.map(z=>Number(z.id)))+1,product_id:x.p.id,movement_type:'sale',quantity:-x.q,reference_id:id,description:'فروش '+invoice,movement_date:date});}
       if(payment==='credit')t.customer_ledger.push({id:Math.max(0,...t.customer_ledger.map(x=>Number(x.id)))+1,customer_id:customer.id,entry_date:date,description:'فروش قرضه '+invoice,debit:subtotal,credit:0,reference_type:'sale',reference_id:id});
