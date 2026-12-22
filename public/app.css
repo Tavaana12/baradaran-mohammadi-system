@@ -59,3 +59,5 @@ footer{text-align:center;padding:18px;color:#8792a4;font-size:11px}
 :root[data-theme="dark"] .nav button:hover,:root[data-theme="dark"] .nav button.active{background:#284b3a;border-color:#3b7256}
 :root[data-theme="blue"] .currency{color:#15558b;background:#e5f2ff;border-color:#c8e3ff}
 :root[data-theme="violet"] .currency{color:#58358c;background:#f1eaff;border-color:#dfceff}
+
+.field-hint{display:block;color:#718096;font-size:11px;line-height:1.8;margin-top:4px}.line-product-search{background:#fff}
