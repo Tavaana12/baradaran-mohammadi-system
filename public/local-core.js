@@ -9,6 +9,9 @@
   const decoder = new TextDecoder();
   let dbPromise;
   let unlockedAt = 0;
+  let sessionExpiresAt = 0;
+  const SESSION_KEY = 'bm-remembered-session';
+  const SESSION_DURATION = 24 * 60 * 60 * 1000;
 
   function openDB() {
     if (dbPromise) return dbPromise;
@@ -125,12 +128,40 @@
     const actual = await hashPassword(password, fromBase64(user.password_salt));
     if (actual !== user.password_hash) throw new Error('نام کاربری یا رمز عبور نادرست است.');
     unlockedAt = Date.now();
+    sessionExpiresAt = Date.now() + SESSION_DURATION;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: user.id, expiresAt: sessionExpiresAt })); } catch {}
     return { id: user.id, username: user.username, full_name: user.full_name, role: user.role };
   }
 
-  function touch() { unlockedAt = Date.now(); }
-  function isUnlocked(timeoutMs = 5 * 60 * 1000) { return !!unlockedAt && Date.now() - unlockedAt < timeoutMs; }
-  function lock() { unlockedAt = 0; }
+  async function resumeSession() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch {}
+    if (!saved || !saved.userId || !saved.expiresAt || Date.now() >= Number(saved.expiresAt)) { lock(); return null; }
+    const user = (await list('users')).find(item => Number(item.id) === Number(saved.userId));
+    if (!user) { lock(); return null; }
+    sessionExpiresAt = Number(saved.expiresAt);
+    unlockedAt = Date.now();
+    return { id: user.id, username: user.username, full_name: user.full_name, role: user.role };
+  }
+  async function changePassword(oldPassword, newPassword) {
+    if (!newPassword || newPassword.length < 8) throw new Error('رمز جدید باید حداقل ۸ حرف باشد.');
+    const users = await list('users');
+    const user = users.find(item => item.id === 1);
+    if (!user) throw new Error('حساب مدیر پیدا نشد.');
+    const actual = await hashPassword(oldPassword || '', fromBase64(user.password_salt));
+    if (actual !== user.password_hash) throw new Error('رمز فعلی نادرست است.');
+    const salt = randomBytes(16);
+    user.password_salt = toBase64(salt);
+    user.password_hash = await hashPassword(newPassword, salt);
+    await put('users', user);
+    sessionExpiresAt = Date.now() + SESSION_DURATION;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: user.id, expiresAt: sessionExpiresAt })); } catch {}
+    unlockedAt = Date.now();
+    return true;
+  }
+  function touch() { if (isUnlocked()) unlockedAt = Date.now(); }
+  function isUnlocked() { return !!unlockedAt && Date.now() < sessionExpiresAt; }
+  function lock() { unlockedAt = 0; sessionExpiresAt = 0; try { localStorage.removeItem(SESSION_KEY); } catch {} }
 
   async function snapshot() {
     const tables = {};
@@ -206,5 +237,5 @@
     return { restored_at: new Date().toISOString(), created_at: data.created_at };
   }
 
-  root.BMLocal = Object.freeze({ TABLES, openDB, list, put, remove, countUsers, setupAdmin, login, touch, isUnlocked, lock, snapshot, replaceAll, exportEncrypted, decryptBackup, importEncrypted });
+  root.BMLocal = Object.freeze({ TABLES, openDB, list, put, remove, countUsers, setupAdmin, login, resumeSession, changePassword, touch, isUnlocked, lock, snapshot, replaceAll, exportEncrypted, decryptBackup, importEncrypted });
 })(window);
