@@ -25,3 +25,27 @@ function calculateSaleTotals(array $items): array {
     }
     return ['subtotal'=>round($subtotal,2),'cost'=>round($cost,2),'profit'=>round($subtotal-$cost,2)];
 }
+
+function backupTableNames(): array {
+    return ['users','customers','products','sales','sale_items','supplier_ledger','purchases','purchase_items','cash_transactions','customer_ledger','stock_movements'];
+}
+function validateBackupDocument(mixed $document): array {
+    if (!is_array($document) || ($document['format'] ?? null) !== 'baradaran-mohammadi-backup' || ($document['version'] ?? null) !== 1 || !isset($document['tables']) || !is_array($document['tables'])) {
+        throw new InvalidArgumentException('ساختار فایل پشتیبان معتبر نیست یا نسخه آن پشتیبانی نمی‌شود.');
+    }
+    $expected = backupTableNames();
+    if (array_diff($expected, array_keys($document['tables'])) || array_diff(array_keys($document['tables']), $expected)) {
+        throw new InvalidArgumentException('فایل پشتیبان با ساختار این سیستم مطابقت ندارد.');
+    }
+    foreach ($expected as $table) {
+        if (!is_array($document['tables'][$table]) || !array_is_list($document['tables'][$table])) {
+            throw new InvalidArgumentException('ساختار اطلاعات جدول '.$table.' معتبر نیست.');
+        }
+        foreach ($document['tables'][$table] as $row) {
+            if (!is_array($row) || array_is_list($row)) {
+                throw new InvalidArgumentException('یکی از ردیف‌های فایل پشتیبان معتبر نیست.');
+            }
+        }
+    }
+    return $document['tables'];
+}
