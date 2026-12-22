@@ -138,6 +138,25 @@
     return { app: 'baradaran-mohammadi', format: 1, created_at: new Date().toISOString(), tables };
   }
 
+  async function replaceAll(tables) {
+    for (const table of TABLES) {
+      if (!Array.isArray(tables[table])) throw new Error('ساختار جدول ' + table + ' معتبر نیست.');
+    }
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([...TABLES], 'readwrite');
+      for (const table of TABLES) {
+        const store = tx.objectStore(table);
+        store.clear();
+        for (const row of tables[table]) store.put(row);
+      }
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('ذخیره اطلاعات ناموفق بود.'));
+      tx.onabort = () => reject(tx.error || new Error('ذخیره اطلاعات لغو شد.'));
+    });
+    return true;
+  }
+
   async function exportEncrypted(passphrase) {
     if (!passphrase || passphrase.length < 10) throw new Error('رمز بک‌آپ باید حداقل ۱۰ حرف باشد.');
     const payload = encoder.encode(JSON.stringify(await snapshot()));
@@ -182,22 +201,10 @@
 
   async function importEncrypted(document, passphrase) {
     const data = await decryptBackup(document, passphrase);
-    const db = await openDB();
-    await new Promise((resolve, reject) => {
-      const names = [...TABLES];
-      const tx = db.transaction(names, 'readwrite');
-      for (const table of TABLES) {
-        const store = tx.objectStore(table);
-        store.clear();
-        for (const row of data.tables[table]) store.put(row);
-      }
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error || new Error('بازیابی ناموفق بود.'));
-      tx.onabort = () => reject(tx.error || new Error('بازیابی لغو شد.'));
-    });
+    await replaceAll(data.tables);
     lock();
     return { restored_at: new Date().toISOString(), created_at: data.created_at };
   }
 
-  root.BMLocal = Object.freeze({ TABLES, openDB, list, put, remove, countUsers, setupAdmin, login, touch, isUnlocked, lock, snapshot, exportEncrypted, decryptBackup, importEncrypted });
+  root.BMLocal = Object.freeze({ TABLES, openDB, list, put, remove, countUsers, setupAdmin, login, touch, isUnlocked, lock, snapshot, replaceAll, exportEncrypted, decryptBackup, importEncrypted });
 })(window);
