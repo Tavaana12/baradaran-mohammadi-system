@@ -19,5 +19,6 @@ jobs:
           node --check public/app.js
           node --check public/local-core.js
           node --check public/local-api.js
+          node tests/ui-smoke.mjs
       - name: Domain tests
         run: php tests/domain-smoke.php
