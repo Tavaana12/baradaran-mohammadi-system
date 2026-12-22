@@ -14,6 +14,49 @@ try {
  if ($path==='logout' && $method==='POST') { $_SESSION=[]; session_destroy(); respond(['success'=>true]); }
  if ($path==='me' && $method==='GET') { require_auth(); respond(['success'=>true,'user'=>['name'=>$_SESSION['full_name']]]); }
  require_auth();
+ if ($path==='backup' && $method==='GET') {
+  $tables=[];
+  foreach(backupTableNames() as $table) $tables[$table]=db()->query('SELECT * FROM `'.$table.'`')->fetchAll();
+  $document=['format'=>'baradaran-mohammadi-backup','version'=>1,'app'=>'شرکت برادران محمدی','created_at'=>date(DATE_ATOM),'tables'=>$tables];
+  $filename='baradaran-mohammadi-backup-'.date('Y-m-d_H-i-s').'.json';
+  header('Content-Type: application/json; charset=utf-8');
+  header('Content-Disposition: attachment; filename="'.$filename.'"');
+  header('X-Content-Type-Options: nosniff');
+  echo json_encode($document,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT);
+  exit;
+ }
+ if ($path==='backup' && $method==='POST') {
+  $document=input();
+  $tables=validateBackupDocument($document);
+  $pdo=db();
+  $columns=[];
+  foreach(backupTableNames() as $table) {
+   $columns[$table]=array_column($pdo->query('SHOW COLUMNS FROM `'.$table.'`')->fetchAll(),'Field');
+   foreach($tables[$table] as $row) {
+    if(array_diff($columns[$table],array_keys($row)) || array_diff(array_keys($row),$columns[$table])) throw new InvalidArgumentException('ستون‌های فایل پشتیبان با جدول '.$table.' مطابقت ندارد.');
+   }
+  }
+  try {
+   $pdo->beginTransaction();
+   $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+   foreach(array_reverse(backupTableNames()) as $table) $pdo->exec('DELETE FROM `'.$table.'`');
+   foreach(backupTableNames() as $table) {
+    if(!$tables[$table]) continue;
+    $names=$columns[$table];
+    $quoted=implode(',',array_map(static fn($name)=>'`'.$name.'`',$names));
+    $marks=implode(',',array_fill(0,count($names),'?'));
+    $stmt=$pdo->prepare('INSERT INTO `'.$table.'` ('.$quoted.') VALUES ('.$marks.')');
+    foreach($tables[$table] as $row) $stmt->execute(array_map(static fn($name)=>$row[$name],$names));
+   }
+   $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+   $pdo->commit();
+   respond(['success'=>true,'message'=>'بازیابی اطلاعات با موفقیت انجام شد.']);
+  } catch(Throwable $e) {
+   if($pdo->inTransaction()) $pdo->rollBack();
+   try{$pdo->exec('SET FOREIGN_KEY_CHECKS=1');}catch(Throwable $ignored){}
+   throw $e;
+  }
+ }
  if ($path==='dashboard' && $method==='GET') {
   $p=db()->query('SELECT COUNT(*) products, COALESCE(SUM(stock),0) stock FROM products')->fetch();
   $c=db()->query('SELECT COUNT(*) customers FROM customers')->fetch();
