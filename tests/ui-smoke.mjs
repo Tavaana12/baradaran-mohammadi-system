@@ -27,3 +27,10 @@ assert.match(js, /customer_name:form\.customer_name/, 'custom walk-in customer n
 assert.match(js, /product_name\|\|i\.name/, 'invoice printing supports product name fields');
 assert.match(js, /product_code\|\|i\.code/, 'invoice printing supports product code fields');
 assert.match(localApi, /invoiceCustomerName/, 'custom customer name is preserved on invoice');
+
+assert.match(js, /customerSearchResults/, 'customer live search results exist');
+assert.match(js, /product-search-results/, 'product live search results exist');
+assert.match(js, /normalize\(c\.name\)\.includes\(q\)/, 'customer search matches partial text anywhere');
+assert.match(js, /normalize\(p\.name\)\.includes\(q\)/, 'product search matches partial text anywhere');
+assert.match(js, /customerDropdownToggle/, 'customer dropdown toggle exists');
+assert.match(js, /product-dropdown-toggle/, 'product dropdown toggle exists');
