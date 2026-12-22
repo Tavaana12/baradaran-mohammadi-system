@@ -21,8 +21,8 @@ assert.match(js, /theme-color|font-scale|data-theme/, 'appearance preferences ar
 assert.match(css, /--font-scale/, 'font scale is applied through a CSS variable');
 console.log('UI smoke checks passed.');
 
-assert.match(js, /saleCustomerSuggestions/, 'customer autocomplete is available in sales');
-assert.match(js, /saleProductSuggestions/, 'product autocomplete is available in sales');
+assert.match(js, /customerSearchResults/, 'customer live search results exist');
+assert.match(js, /product-search-results/, 'product live search results exist');
 assert.match(js, /customer_name:form\.customer_name/, 'custom walk-in customer name is sent with the sale');
 assert.match(js, /product_name\|\|i\.name/, 'invoice printing supports product name fields');
 assert.match(js, /product_code\|\|i\.code/, 'invoice printing supports product code fields');
