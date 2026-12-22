@@ -56,9 +56,16 @@
 
   async function put(table, value) {
     if (!TABLES.includes(table)) throw new Error('جدول ناشناخته است.');
-    let key;
-    await transaction([table], 'readwrite', tx => { key = tx.objectStore(table).put(value); });
-    return requestResult(key);
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(table, 'readwrite');
+      const request = tx.objectStore(table).put(value);
+      let key;
+      request.onsuccess = () => { key = request.result; };
+      tx.oncomplete = () => resolve(key);
+      tx.onerror = () => reject(tx.error || new Error('خطای ذخیره‌سازی محلی'));
+      tx.onabort = () => reject(tx.error || new Error('تراکنش لغو شد'));
+    });
   }
 
   async function remove(table, id) {
