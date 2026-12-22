@@ -28,8 +28,13 @@
       return {success:true,user:{name:activeUser.full_name}};
     }
     if (path === 'logout' && method === 'POST') { activeUser=null; C.lock(); return {success:true}; }
+    if (path === 'me' && method === 'GET' && !activeUser) activeUser = await C.resumeSession();
     requireLogin();
     if (path === 'me' && method === 'GET') return {success:true,user:{name:activeUser.full_name}};
+    if (path === 'change-password' && method === 'POST') {
+      await C.changePassword(input.current_password, input.new_password);
+      return {success:true,message:'رمز عبور تغییر کرد.'};
+    }
     if (path === 'dashboard' && method === 'GET') {
       const t=await tables(), now=today().slice(0,7);
       const sales=t.sales.filter(x=>String(x.sale_date).startsWith(now));
