@@ -4,6 +4,7 @@ const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf
 const css = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8');
 const js = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const core = readFileSync(new URL('../public/local-core.js', import.meta.url), 'utf8');
+const localApi = readFileSync(new URL('../public/local-api.js', import.meta.url), 'utf8');
 assert.match(css, /\[hidden\]\s*\{[^}]*display\s*:\s*none\s*!important/i, 'hidden views must remain hidden');
 for (const [page, label] of [['dashboard','داشبورد'],['sales','فروشات'],['products','ثبت اجناس'],['customers','ثبت مشتری']]) {
   assert.match(html, new RegExp('data-page="' + page + '"[^>]*>[\\s\\S]*?' + label), 'primary shortcut: ' + label);
@@ -25,4 +26,4 @@ assert.match(js, /saleProductSuggestions/, 'product autocomplete is available in
 assert.match(js, /customer_name:form\.customer_name/, 'custom walk-in customer name is sent with the sale');
 assert.match(js, /product_name\|\|i\.name/, 'invoice printing supports product name fields');
 assert.match(js, /product_code\|\|i\.code/, 'invoice printing supports product code fields');
-assert.match(js, /invoiceCustomerName/, 'custom customer name is preserved on invoice');
+assert.match(localApi, /invoiceCustomerName/, 'custom customer name is preserved on invoice');
