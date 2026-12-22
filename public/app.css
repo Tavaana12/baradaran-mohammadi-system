@@ -1,7 +1,7 @@
-:root{font-family:Tahoma,Arial,sans-serif;color:#172033;background:#f4f7f6;font-synthesis:none;--ink:#172033;--muted:#718096;--green:#087f5b;--green2:#0ca678;--line:#e5ece8;--surface:#fff;--shadow:0 12px 34px rgba(20,45,35,.07)}
+:root{--font-scale:1;font-family:Tahoma,Arial,sans-serif;color:#172033;background:#f4f7f6;font-synthesis:none;--ink:#172033;--muted:#718096;--green:#087f5b;--green2:#0ca678;--line:#e5ece8;--surface:#fff;--shadow:0 12px 34px rgba(20,45,35,.07)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:radial-gradient(ellipse at 85% -15%,#dff7ed 0,transparent 36%),radial-gradient(ellipse at 5% 10%,#e6eaff 0,transparent 30%),#f4f7f6;color:var(--ink)}
+body{zoom:var(--font-scale,1);margin:0;background:radial-gradient(ellipse at 85% -15%,#dff7ed 0,transparent 36%),radial-gradient(ellipse at 5% 10%,#e6eaff 0,transparent 30%),#f4f7f6;color:var(--ink)}
 button{font:inherit;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
 button:active{transform:scale(.98)}
 .topbar{background:linear-gradient(115deg,#075e48,#087f5b 55%,#0ca678);color:white;padding:13px max(16px,calc((100vw - 1160px)/2));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;position:sticky;top:0;z-index:15;box-shadow:0 8px 24px #075e4828}
@@ -43,3 +43,19 @@ footer{text-align:center;padding:18px;color:#8792a4;font-size:11px}
 @media(max-width:820px){.quick-nav{margin-top:12px;padding:0 12px;gap:7px}.quick-link{padding:13px 7px;font-size:12px;border-radius:12px}.layout{display:block}main{padding:19px 14px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:15px;min-height:102px}.card strong{font-size:21px}.page-head h2{font-size:20px}}
 @media(max-width:430px){.topbar{padding:11px 12px;gap:7px}.topbar strong{font-size:14px}.topbar small{font-size:10px}.menu-toggle,.ghost{padding:9px 10px;font-size:12px}.quick-link{font-size:11px;padding:12px 4px}.cards{gap:10px}.card{padding:13px}.card strong{font-size:18px}.panel{padding:15px}.form-grid{grid-template-columns:1fr}.page-head{align-items:flex-start}.currency{font-size:11px}}
 @media print{.topbar,.quick-nav,.side-menu,.menu-backdrop,.toolbar,footer{display:none!important}body{background:white}.layout{display:block}main{padding:0}.panel,.card{box-shadow:none}}
+
+/* User-selectable appearance themes */
+:root[data-theme="blue"]{--green:#1769aa;--green2:#2787d8}
+:root[data-theme="violet"]{--green:#7048a8;--green2:#9365cf}
+:root[data-theme="dark"]{--ink:#e5eee9;--muted:#a8b8af;--line:#35483e;--surface:#1c2923;--green:#28a879;--green2:#39c994;color-scheme:dark}
+:root[data-theme="blue"] .topbar,:root[data-theme="blue"] .primary,:root[data-theme="blue"] .quick-link.active,:root[data-theme="blue"] .brand-mark{background:linear-gradient(120deg,#15558b,#2787d8);border-color:#2787d8}
+:root[data-theme="violet"] .topbar,:root[data-theme="violet"] .primary,:root[data-theme="violet"] .quick-link.active,:root[data-theme="violet"] .brand-mark{background:linear-gradient(120deg,#58358c,#9365cf);border-color:#9365cf}
+:root[data-theme="dark"] body{background:#111a16;color:#e5eee9}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .side-menu,:root[data-theme="dark"] .table-wrap,:root[data-theme="dark"] table,:root[data-theme="dark"] td{background:#1c2923;color:#e5eee9;border-color:#35483e}
+:root[data-theme="dark"] th,:root[data-theme="dark"] input,:root[data-theme="dark"] select{background:#26372e;color:#e5eee9;border-color:#43584b}
+:root[data-theme="dark"] .quick-link{background:#1c2923;color:#d8e7de;border-color:#35483e}
+:root[data-theme="dark"] .quick-link.active,:root[data-theme="dark"] .primary,:root[data-theme="dark"] .topbar{background:linear-gradient(120deg,#176747,#239b70);color:#fff}
+:root[data-theme="dark"] .menu-heading,:root[data-theme="dark"] .nav button{color:#8be0b8}
+:root[data-theme="dark"] .nav button:hover,:root[data-theme="dark"] .nav button.active{background:#284b3a;border-color:#3b7256}
+:root[data-theme="blue"] .currency{color:#15558b;background:#e5f2ff;border-color:#c8e3ff}
+:root[data-theme="violet"] .currency{color:#58358c;background:#f1eaff;border-color:#dfceff}
