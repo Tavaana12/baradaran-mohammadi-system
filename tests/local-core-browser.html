@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آزمایش هسته آفلاین</title></head>
+<body>
+<h1>آزمایش هسته ذخیره‌سازی آفلاین</h1>
+<pre id="result">در حال آزمایش...</pre>
+<script src="../public/local-core.js"></script>
+<script>
+(async () => {
+  const out = [];
+  const assert = (condition, message) => { if (!condition) throw new Error(message); out.push('PASS: ' + message); };
+  try {
+    const db = await BMLocal.openDB();
+    assert(BMLocal.TABLES.length === 11, 'تمام ۱۱ جدول حسابداری ایجاد شدند');
+    const count = await BMLocal.countUsers();
+    assert(Number.isInteger(count), 'شمارش کاربران محلی کار می‌کند');
+    const sample = { id: 900001, code: 'LOCAL-TEST', name: 'رکورد آزمایشی', unit: 'عدد', purchase_price: 10, sale_price: 12, stock: 4 };
+    await BMLocal.put('products', sample);
+    const rows = await BMLocal.list('products');
+    assert(rows.some(row => row.id === sample.id), 'ذخیره و خواندن جنس از IndexedDB کار می‌کند');
+    const encrypted = await BMLocal.exportEncrypted('test-backup-passphrase');
+    assert(encrypted.cipher === 'AES-256-GCM' && !!encrypted.ciphertext, 'فایل پشتیبان رمزگذاری AES-GCM دارد');
+    const decoded = await BMLocal.decryptBackup(encrypted, 'test-backup-passphrase');
+    assert(decoded.tables.products.some(row => row.id === sample.id), 'رمزگشایی بک‌آپ تمام جدول‌ها را برمی‌گرداند');
+    let rejected = false;
+    try { await BMLocal.decryptBackup(encrypted, 'wrong-backup-passphrase'); } catch { rejected = true; }
+    assert(rejected, 'رمز اشتباه بک‌آپ را باز نمی‌کند');
+    await BMLocal.importEncrypted(encrypted, 'test-backup-passphrase');
+    assert((await BMLocal.list('products')).some(row => row.id === sample.id), 'بازیابی بک‌آپ داده را برمی‌گرداند');
+    document.querySelector('#result').textContent = out.join('\\n') + '\\nهمه آزمایش‌های هسته محلی موفق شدند.';
+  } catch (error) {
+    document.querySelector('#result').textContent = out.join('\\n') + '\\nFAIL: ' + error.message;
+    throw error;
+  }
+})();
+</script>
+</body>
+</html>
