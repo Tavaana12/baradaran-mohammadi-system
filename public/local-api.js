@@ -74,15 +74,16 @@
       const t=await tables();return ok(t.stock_movements.map(x=>({...x,...(t.products.find(p=>Number(p.id)===Number(x.product_id))||{}),product_code:(t.products.find(p=>Number(p.id)===Number(x.product_id))||{}).code,product_name:(t.products.find(p=>Number(p.id)===Number(x.product_id))||{}).name})).sort((a,b)=>Number(b.id)-Number(a.id)).slice(0,200));
     }
     if(path==='sales'&&method==='GET'){
-      const t=await tables();return ok(t.sales.map(s=>({...s,customer_name:(t.customers.find(c=>Number(c.id)===Number(s.customer_id))||{}).name})).sort((a,b)=>b.id-a.id).slice(0,100));
+      const t=await tables();return ok(t.sales.map(s=>({...s,customer_name:s.customer_name||(t.customers.find(c=>Number(c.id)===Number(s.customer_id))||{}).name})).sort((a,b)=>b.id-a.id).slice(0,100));
     }
     if(path==='sales'&&method==='POST'){
       const t=await tables();if(!Array.isArray(input.items)||!input.items.length)fail('حداقل یک قلم جنس لازم است.');
       const customer=t.customers.find(x=>Number(x.id)===Number(input.customer_id));if(!customer)fail('مشتری انتخاب‌شده معتبر نیست.');
       const payment=input.payment_type==='credit'?'credit':'cash';if(Number(customer.is_walk_in)&&payment==='credit')fail('مشتری متفرقه فقط نقدی است.');
+      const invoiceCustomerName=Number(customer.is_walk_in)?String(input.customer_name||customer.name).trim().slice(0,160):customer.name;
       const prepared=input.items.map(it=>{const p=t.products.find(x=>Number(x.id)===Number(it.product_id)),q=qty(it.quantity);if(!p||Number(p.stock)<q)fail('جنس موجودی کافی ندارد.');const price=money(it.unit_price??p.sale_price);return {p,q,price,line:q*price};});
       const subtotal=sum(prepared,x=>x.line),cost=sum(prepared,x=>x.q*x.p.purchase_price),id=Math.max(0,...t.sales.map(x=>Number(x.id)))+1,invoice='BM-'+today().replaceAll('-','').slice(2)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(3)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase(),date=input.sale_date||today();
-      t.sales.push({id,invoice_no:invoice,customer_id:customer.id,sale_date:date,payment_type:payment,subtotal,cost_total:cost,note:input.note||null});
+      t.sales.push({id,invoice_no:invoice,customer_id:customer.id,customer_name:invoiceCustomerName||customer.name,sale_date:date,payment_type:payment,subtotal,cost_total:cost,note:input.note||null});
       for(const x of prepared){x.p.stock=Number(x.p.stock)-x.q;t.sale_items.push({id:Math.max(0,...t.sale_items.map(z=>Number(z.id)))+1,sale_id:id,product_id:x.p.id,quantity:x.q,unit_price:x.price,unit_cost:x.p.purchase_price,line_total:x.line});t.stock_movements.push({id:Math.max(0,...t.stock_movements.map(z=>Number(z.id)))+1,product_id:x.p.id,movement_type:'sale',quantity:-x.q,reference_id:id,description:'فروش '+invoice,movement_date:date});}
       if(payment==='credit')t.customer_ledger.push({id:Math.max(0,...t.customer_ledger.map(x=>Number(x.id)))+1,customer_id:customer.id,entry_date:date,description:'فروش قرضه '+invoice,debit:subtotal,credit:0,reference_type:'sale',reference_id:id});
       else t.cash_transactions.push({id:Math.max(0,...t.cash_transactions.map(x=>Number(x.id)))+1,type:'income',category:'فروش نقدی',amount:subtotal,transaction_date:date,description:'فاکتور '+invoice,related_customer_id:customer.id});
@@ -92,7 +93,7 @@
     if(m&&method==='GET'){
       const t=await tables(),sale=t.sales.find(x=>Number(x.id)===Number(m[1]));if(!sale)fail('فاکتور پیدا نشد.');
       const customer=t.customers.find(x=>Number(x.id)===Number(sale.customer_id))||{};
-      return {success:true,sale:{...sale,customer_name:customer.name,customer_phone:customer.phone,customer_address:customer.address},items:t.sale_items.filter(x=>Number(x.sale_id)===Number(sale.id)).map(x=>({...x,...(t.products.find(p=>Number(p.id)===Number(x.product_id))||{})}))};
+      return {success:true,sale:{...sale,customer_name:sale.customer_name||customer.name,customer_phone:customer.phone,customer_address:customer.address},items:t.sale_items.filter(x=>Number(x.sale_id)===Number(sale.id)).map(x=>{const p=t.products.find(p=>Number(p.id)===Number(x.product_id))||{};return {...x,product_code:p.code||'',product_name:p.name||'نامشخص',unit:p.unit||'عدد'};})};
     }
     if(path==='purchases'&&method==='GET')return ok((await tables()).purchases.sort((a,b)=>b.id-a.id).slice(0,100));
     if(path==='purchases'&&method==='POST'){
