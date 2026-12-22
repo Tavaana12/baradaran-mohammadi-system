@@ -19,3 +19,10 @@ assert.match(js, /change-password/, 'password change is wired');
 assert.match(js, /theme-color|font-scale|data-theme/, 'appearance preferences are configurable');
 assert.match(css, /--font-scale/, 'font scale is applied through a CSS variable');
 console.log('UI smoke checks passed.');
+
+assert.match(js, /saleCustomerSuggestions/, 'customer autocomplete is available in sales');
+assert.match(js, /saleProductSuggestions/, 'product autocomplete is available in sales');
+assert.match(js, /customer_name:form\\.customer_name/, 'custom walk-in customer name is sent with the sale');
+assert.match(js, /product_name\\|\\|i\\.name/, 'invoice printing supports product name fields');
+assert.match(js, /product_code\\|\\|i\\.code/, 'invoice printing supports product code fields');
+assert.match(js, /invoiceCustomerName/, 'custom customer name is preserved on invoice');
